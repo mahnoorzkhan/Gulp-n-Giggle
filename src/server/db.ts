@@ -396,13 +396,23 @@ export function computeBusinessAnalytics(db: AppDatabase, kpis: DashboardKPIs): 
       .sort((a, b) => b.monthlyPayrollPkr - a.monthlyPayrollPkr),
   };
 
-  // 5. Baseline Statistical 7-Day Demand Forecast
+  // 5. Baseline Statistical 7-Day Demand Forecast & Revenue Attainment
   const projectedWeeklyOrders = Math.max(12, Math.round(activeOrders.length * 1.45));
   const projectedWeeklyRevenuePkr = Math.round(projectedWeeklyOrders * Math.max(kpis.averageOrderValuePkr, 1800));
+  const forecastTargetRevenuePkr = Math.max(projectedWeeklyRevenuePkr, Math.round(kpis.totalRevenuePkr * 1.25));
+  const actualRevenueGeneratedPkr = kpis.totalRevenuePkr;
+  const forecastReachedPct =
+    forecastTargetRevenuePkr > 0
+      ? Number(((actualRevenueGeneratedPkr / forecastTargetRevenuePkr) * 100).toFixed(1))
+      : 0;
+
   const baselineForecast: DemandForecast = {
     generatedAt: new Date().toISOString(),
     projectedWeeklyOrders,
     projectedWeeklyRevenuePkr,
+    forecastTargetRevenuePkr,
+    actualRevenueGeneratedPkr,
+    forecastReachedPct,
     growthTrendPct: kpis.monthlySalesGrowthPct,
     topPredictedDrinks: productRanking.slice(0, 4).map((p, idx) => ({
       name: p.name,
@@ -429,7 +439,7 @@ export function computeBusinessAnalytics(db: AppDatabase, kpis: DashboardKPIs): 
         peakWindow: '7:00 PM – 11:00 PM',
       },
     ],
-    executiveSummary: `Based on ${activeOrders.length} active database orders averaging ${kpis.averageOrderValuePkr.toLocaleString('en-PK')} PKR, next week's projected demand is ${projectedWeeklyOrders} orders (${projectedWeeklyRevenuePkr.toLocaleString('en-PK')} PKR) with oat milk & signature rose lattes leading basket growth.`,
+    executiveSummary: `Demand forecast has reached ${forecastReachedPct}% of target (${actualRevenueGeneratedPkr.toLocaleString('en-PK')} PKR generated of ${forecastTargetRevenuePkr.toLocaleString('en-PK')} PKR forecasted). Based on ${activeOrders.length} active database orders averaging ${kpis.averageOrderValuePkr.toLocaleString('en-PK')} PKR, next week projects ${projectedWeeklyOrders} orders (${projectedWeeklyRevenuePkr.toLocaleString('en-PK')} PKR).`,
   };
 
   return {

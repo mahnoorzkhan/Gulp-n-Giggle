@@ -607,15 +607,26 @@ export const BusinessDashboard: React.FC<BusinessDashboardProps> = ({
             ))}
           </div>
 
-          {/* Revenue Contribution + Team Members Performance Snapshot */}
+          {/* Revenue Contribution + Demand Forecast Revenue Attainment */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-6 rounded-3xl border border-[#3B2B2A]/10 bg-white p-5">
-              <h3 className="font-display text-base font-bold text-[#3B2B2A]">
-                Revenue & Unit Margin by Signature Beverage (PKR)
-              </h3>
-              <p className="text-xs text-[#75605E] mb-4">
-                Live revenue vs marginal cost calculated from order records
-              </p>
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <h3 className="font-display text-base font-bold text-[#3B2B2A]">
+                    Revenue & Unit Margin by Signature Beverage (PKR)
+                  </h3>
+                  <p className="text-xs text-[#75605E]">
+                    Live revenue vs marginal cost calculated from order records
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('finance')}
+                  className="text-xs font-semibold text-[#E85D88] hover:underline whitespace-nowrap"
+                >
+                  Full P&L & Marginal Cost →
+                </button>
+              </div>
               <div className="space-y-3">
                 {data.marginalCost.unitEconomics.slice(0, 6).map((prod) => {
                   const maxRev = Math.max(1, ...data.marginalCost.unitEconomics.map((p) => p.revenuePkr));
@@ -642,65 +653,22 @@ export const BusinessDashboard: React.FC<BusinessDashboardProps> = ({
               </div>
             </div>
 
-            <div className="lg:col-span-6 rounded-3xl border border-[#3B2B2A]/10 bg-white p-5">
-              <div className="flex items-center justify-between mb-3">
-                <div>
-                  <h3 className="font-display text-base font-bold text-[#3B2B2A]">
-                    Team Members Performance Leaderboard
-                  </h3>
-                  <p className="text-xs text-[#75605E]">Orders handled, accuracy, rating & handling speed</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('hr')}
-                  className="text-xs font-semibold text-[#E85D88] hover:underline"
-                >
-                  Full HR & Payroll →
-                </button>
-              </div>
-              <div className="space-y-2.5">
-                {[...data.employees]
-                  .sort((a, b) => b.ordersCompleted - a.ordersCompleted)
-                  .slice(0, 6)
-                  .map((emp, idx) => (
-                    <div
-                      key={emp.id}
-                      className="flex items-center justify-between py-2 border-b border-[#3B2B2A]/8 last:border-0 text-xs"
-                    >
-                      <div>
-                        <span className="font-mono text-[#E85D88] font-bold mr-2">0{idx + 1}.</span>
-                        <span className="font-semibold text-[#3B2B2A]">{emp.name}</span>
-                        <span className="text-[#75605E] ml-1.5">· {emp.department}</span>
-                      </div>
-                      <div className="font-mono tabular-nums text-[#3B2B2A] text-right">
-                        <span className="font-semibold">{emp.ordersCompleted}/{emp.ordersTaken}</span>
-                        <span className="text-[#75605E] ml-2">
-                          {emp.orderAccuracyPct}% · ★ {emp.customerRating.toFixed(1)}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Demand Forecast + AI Business Assistant */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="rounded-3xl border border-[#3B2B2A]/10 bg-white p-5 space-y-4">
+            {/* Demand Forecast & Revenue Reached */}
+            <div className="lg:col-span-6 rounded-3xl border border-[#3B2B2A]/10 bg-white p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h3 className="font-display text-base font-bold text-[#3B2B2A]">
-                    Demand Forecast (7-Day Projection)
+                    Demand Forecast & Revenue Reached
                   </h3>
                   <p className="text-xs text-[#75605E]">
-                    Live baseline projection + on-demand Gemini AI deep forecast
+                    Actual revenue generated vs forecasted revenue target
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={generateForecast}
                   disabled={forecastLoading}
-                  className="px-4 py-2 rounded-xl bg-[#8C6BC8] hover:bg-[#7A59B5] text-white text-xs font-semibold whitespace-nowrap"
+                  className="px-3.5 py-2 rounded-xl bg-[#8C6BC8] hover:bg-[#7A59B5] text-white text-xs font-semibold whitespace-nowrap"
                 >
                   {forecastLoading
                     ? 'Forecasting...'
@@ -712,15 +680,43 @@ export const BusinessDashboard: React.FC<BusinessDashboardProps> = ({
 
               {activeForecast && (
                 <div className="space-y-3 text-xs">
+                  {/* Forecast Revenue Attainment Bar */}
+                  {(() => {
+                    const targetRev =
+                      activeForecast.forecastTargetRevenuePkr || activeForecast.projectedWeeklyRevenuePkr;
+                    const actualRev = activeForecast.actualRevenueGeneratedPkr ?? kpis.totalRevenuePkr;
+                    const reachedPct =
+                      activeForecast.forecastReachedPct ??
+                      (targetRev > 0 ? Number(((actualRev / targetRev) * 100).toFixed(1)) : 0);
+                    return (
+                      <div className="rounded-2xl border border-[#8C6BC8]/20 bg-[#FAF5FC] p-3.5 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-[#3B2B2A]">
+                            Forecast Revenue Generated: <strong className="font-mono text-[#E85D88]">{formatPkr(actualRev)}</strong>
+                          </span>
+                          <span className="font-mono font-bold text-[#5B21B6] tabular-nums">
+                            {reachedPct}% of {formatPkr(targetRev)} Target
+                          </span>
+                        </div>
+                        <div className="h-3 rounded-full bg-white border border-[#3B2B2A]/10 overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-[#8C6BC8] to-[#E85D88]"
+                            style={{ width: `${Math.min(100, Math.max(4, reachedPct))}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   <div className="grid grid-cols-3 gap-2">
                     <div className="rounded-xl bg-[#FAF5FC] p-3">
-                      <p className="text-[#75605E]">Projected Orders</p>
+                      <p className="text-[#75605E]">Projected Orders (7d)</p>
                       <p className="font-mono text-base font-bold text-[#3B2B2A] tabular-nums">
                         {activeForecast.projectedWeeklyOrders}
                       </p>
                     </div>
                     <div className="rounded-xl bg-[#FFF5F9] p-3">
-                      <p className="text-[#75605E]">Projected Revenue</p>
+                      <p className="text-[#75605E]">Next 7d Projection</p>
                       <p className="font-mono text-base font-bold text-[#E85D88] tabular-nums">
                         {formatPkr(activeForecast.projectedWeeklyRevenuePkr)}
                       </p>
@@ -736,7 +732,7 @@ export const BusinessDashboard: React.FC<BusinessDashboardProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="rounded-xl border border-[#3B2B2A]/10 p-3">
                       <p className="font-semibold text-[#3B2B2A] mb-1.5">Ingredient Requirements</p>
-                      {activeForecast.ingredientRequirements.slice(0, 4).map((ing, i) => (
+                      {activeForecast.ingredientRequirements.slice(0, 3).map((ing, i) => (
                         <p key={i} className="text-[#75605E] py-0.5">
                           • {ing.ingredient}:{' '}
                           <strong className="text-[#3B2B2A]">{ing.requiredQty}</strong> ({ing.urgency})
@@ -745,7 +741,7 @@ export const BusinessDashboard: React.FC<BusinessDashboardProps> = ({
                     </div>
                     <div className="rounded-xl border border-[#3B2B2A]/10 p-3">
                       <p className="font-semibold text-[#3B2B2A] mb-1.5">Staffing Needs</p>
-                      {activeForecast.staffingRecommendations.slice(0, 3).map((st, i) => (
+                      {activeForecast.staffingRecommendations.slice(0, 2).map((st, i) => (
                         <p key={i} className="text-[#75605E] py-0.5">
                           • {st.shift}: {st.recommendedBaristas} baristas, {st.recommendedRiders} riders
                         </p>
@@ -755,8 +751,155 @@ export const BusinessDashboard: React.FC<BusinessDashboardProps> = ({
                 </div>
               )}
             </div>
+          </div>
 
-            <div className="rounded-3xl border border-[#3B2B2A]/10 bg-white p-5 space-y-4">
+          {/* Team Members & KPIs Reached (Full Roster) */}
+          <div className="rounded-3xl border border-[#3B2B2A]/10 bg-white p-5 overflow-x-auto">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 className="font-display text-base font-bold text-[#3B2B2A]">
+                  Team Members Performance & KPIs Reached
+                </h3>
+                <p className="text-xs text-[#75605E]">
+                  Individual order completion, accuracy vs 95% target, rating vs 4.5 target & monthly payroll
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('hr')}
+                className="text-xs font-semibold text-[#E85D88] hover:underline"
+              >
+                Open HR & Payroll Controls →
+              </button>
+            </div>
+            <table className="w-full text-left text-xs border-collapse min-w-[820px]">
+              <thead>
+                <tr className="border-b border-[#3B2B2A]/12 text-[#75605E]">
+                  <th className="py-2 pr-3">Rank & Team Member</th>
+                  <th className="py-2 px-2">Role / Dept</th>
+                  <th className="py-2 px-2 text-right">Orders Done / Taken</th>
+                  <th className="py-2 px-2 text-right">Accuracy KPI (≥95%)</th>
+                  <th className="py-2 px-2 text-right">Avg Handle</th>
+                  <th className="py-2 px-2 text-right">Rating KPI (≥4.5)</th>
+                  <th className="py-2 px-2 text-right">Monthly Salary</th>
+                  <th className="py-2 pl-2 text-right">KPI Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...data.employees]
+                  .sort((a, b) => b.ordersCompleted - a.ordersCompleted)
+                  .map((emp, idx) => {
+                    const hitAccuracy = emp.orderAccuracyPct >= 95;
+                    const hitRating = emp.customerRating >= 4.5;
+                    const kpiStatus =
+                      hitAccuracy && hitRating && emp.orderAccuracyPct >= 97
+                        ? 'KPI Exceeded'
+                        : hitAccuracy && hitRating
+                        ? 'KPI Reached'
+                        : 'On Track';
+                    return (
+                      <tr key={emp.id} className="border-b border-[#3B2B2A]/8 hover:bg-[#FCF8FA]">
+                        <td className="py-2.5 pr-3">
+                          <span className="font-mono font-bold text-[#E85D88] mr-1.5">#{idx + 1}</span>
+                          <span className="font-semibold text-[#3B2B2A]">{emp.name}</span>
+                        </td>
+                        <td className="py-2.5 px-2 text-[#75605E]">
+                          {ROLE_LABELS[emp.role]} · {emp.department}
+                        </td>
+                        <td className="py-2.5 px-2 text-right font-mono tabular-nums">
+                          <span className="font-semibold text-emerald-700">{emp.ordersCompleted}</span> / {emp.ordersTaken}
+                        </td>
+                        <td className="py-2.5 px-2 text-right font-mono tabular-nums font-semibold">
+                          {emp.orderAccuracyPct}%
+                        </td>
+                        <td className="py-2.5 px-2 text-right font-mono tabular-nums">
+                          {emp.avgHandlingMinutes}m
+                        </td>
+                        <td className="py-2.5 px-2 text-right font-mono tabular-nums font-semibold">
+                          ★ {emp.customerRating.toFixed(2)}
+                        </td>
+                        <td className="py-2.5 px-2 text-right font-mono tabular-nums">
+                          {formatPkr(emp.monthlySalaryPkr)}
+                        </td>
+                        <td className="py-2.5 pl-2 text-right">
+                          <span
+                            className={`inline-block px-2.5 py-0.5 rounded-lg text-[11px] font-semibold ${
+                              kpiStatus === 'KPI Exceeded'
+                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                : kpiStatus === 'KPI Reached'
+                                ? 'bg-[#EDE9FE] text-[#5B21B6]'
+                                : 'bg-[#FFF6EE] text-[#9A3412]'
+                            }`}
+                          >
+                            {kpiStatus}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Customer Behaviour Analysis + AI Business Assistant */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-7 rounded-3xl border border-[#3B2B2A]/10 bg-white p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-display text-base font-bold text-[#3B2B2A]">
+                    Customer Behaviour Analysis
+                  </h3>
+                  <p className="text-xs text-[#75605E]">
+                    Ordering preferences, repeat rate ({data.consumerBehavior.repeatCustomerRatePct}%), basket size & payment splits
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('consumer')}
+                  className="text-xs font-semibold text-[#E85D88] hover:underline whitespace-nowrap"
+                >
+                  Deep Dive →
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div className="rounded-2xl border border-[#3B2B2A]/10 p-3.5 space-y-2">
+                  <p className="font-semibold text-[#3B2B2A]">Milk Base Choices</p>
+                  {data.consumerBehavior.milkPreferences.slice(0, 3).map((m) => (
+                    <div key={m.label} className="flex justify-between text-[#75605E]">
+                      <span>{m.label}</span>
+                      <span className="font-mono font-semibold text-[#3B2B2A] tabular-nums">{m.pct}%</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="rounded-2xl border border-[#3B2B2A]/10 p-3.5 space-y-2">
+                  <p className="font-semibold text-[#3B2B2A]">Sugar & Temp Split</p>
+                  {data.consumerBehavior.sugarPreferences.slice(0, 2).map((s) => (
+                    <div key={s.label} className="flex justify-between text-[#75605E]">
+                      <span>{s.label}</span>
+                      <span className="font-mono font-semibold text-[#3B2B2A] tabular-nums">{s.pct}%</span>
+                    </div>
+                  ))}
+                  {data.consumerBehavior.temperatureSplit.slice(0, 1).map((t) => (
+                    <div key={t.label} className="flex justify-between text-[#8C6BC8] pt-1 border-t border-[#3B2B2A]/8">
+                      <span>Top Temp: {t.label}</span>
+                      <span className="font-mono font-semibold tabular-nums">{t.pct}%</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="rounded-2xl border border-[#3B2B2A]/10 p-3.5 space-y-2">
+                  <p className="font-semibold text-[#3B2B2A]">Payment Preferences</p>
+                  {data.consumerBehavior.paymentMethodSplit.map((pm) => (
+                    <div key={pm.method} className="flex justify-between text-[#75605E]">
+                      <span className="truncate pr-1">{pm.method}</span>
+                      <span className="font-mono font-semibold text-[#E85D88] tabular-nums">{pm.pct}%</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 rounded-3xl border border-[#3B2B2A]/10 bg-white p-5 space-y-4">
               <div className="flex items-center gap-2">
                 <Bot className="w-5 h-5 text-[#E85D88]" />
                 <div>
@@ -783,7 +926,7 @@ export const BusinessDashboard: React.FC<BusinessDashboardProps> = ({
                 </button>
               </form>
               {aiAnswer ? (
-                <div className="rounded-2xl bg-[#FCF8FA] border border-[#3B2B2A]/10 p-4 text-sm text-[#3B2B2A] whitespace-pre-line leading-relaxed max-h-60 overflow-y-auto">
+                <div className="rounded-2xl bg-[#FCF8FA] border border-[#3B2B2A]/10 p-4 text-sm text-[#3B2B2A] whitespace-pre-line leading-relaxed max-h-48 overflow-y-auto">
                   {aiAnswer}
                 </div>
               ) : (

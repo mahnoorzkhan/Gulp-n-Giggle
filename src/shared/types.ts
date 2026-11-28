@@ -291,6 +291,9 @@ export interface DemandForecast {
   generatedAt: string;
   projectedWeeklyOrders: number;
   projectedWeeklyRevenuePkr: number;
+  forecastTargetRevenuePkr?: number;
+  actualRevenueGeneratedPkr?: number;
+  forecastReachedPct?: number;
   growthTrendPct: number;
   topPredictedDrinks: Array<{
     name: string;
